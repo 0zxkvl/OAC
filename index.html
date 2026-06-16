@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Chat Application</title>
+    <style>
+        :root {
+            --bg-color: #f5f5f5;
+            --container-bg: #fff;
+            --message-bg: #e9ecef;
+            --text-color: #000;
+            --border-color: #ccc;
+            --button-bg: white;
+            --button-color: black;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .login-screen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background-color: var(--bg-color);
+            z-index: 20;
+        }
+        .login-card {
+            width: 100%;
+            max-width: 320px;
+            padding: 24px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background-color: var(--container-bg);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+        }
+        .login-card h1 {
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        .login-card input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            box-sizing: border-box;
+        }
+        .login-button, .login-secondary-button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .login-button {
+            background-color: var(--button-color);
+            color: var(--button-bg);
+        }
+        .login-secondary-button {
+            background-color: var(--button-bg);
+            color: var(--button-color);
+        }
+        .login-message {
+            min-height: 20px;
+            margin-top: 12px;
+            text-align: center;
+            color: var(--text-color);
+        }
+        .login-message.error {
+            color: #d32f2f;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .logout-button {
+            padding: 5px 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            background-color: var(--button-bg);
+            color: var(--button-color);
+            cursor: pointer;
+        }
+        .message-sender {
+            font-weight: bold;
+            margin-bottom: 4px;
+            color: red;
+        }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+        header {
+            padding: 10px;
+            background-color: var(--container-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        #theme-selector {
+            padding: 5px;
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+        }
+        #chat-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            background-color: var(--bg-color);
+        }
+        .message {
+            margin-bottom: 10px;
+            padding: 10px;
+            background-color: var(--message-bg);
+            border-radius: 5px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+        .message-content {
+            flex: 1;
+            margin-bottom: 5px;
+        }
+        .message-actions {
+            display: flex;
+            justify-content: flex-end;
+        }
+        .edit-btn, .delete-btn {
+            background-color: var(--button-bg);
+            color: var(--button-color);
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            cursor: pointer;
+            padding: 2px 5px;
+            font-size: 12px;
+            margin-left: 5px;
+        }
+        .attachment {
+            margin-top: 5px;
+        }
+        .attachment img, .attachment video {
+            max-width: 200px;
+            max-height: 200px;
+        }
+        #toolbar {
+            display: flex;
+            padding: 5px 10px;
+            background-color: var(--container-bg);
+            border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+        #toolbar button {
+            background-color: var(--button-bg);
+            color: var(--button-color);
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            cursor: pointer;
+            padding: 5px;
+            margin: 2px;
+            font-size: 12px;
+        }
+        #message-input {
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            background-color: var(--container-bg);
+            border-top: 1px solid var(--border-color);
+        }
+        #message-editor {
+            min-height: 50px;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            outline: none;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+        }
+        #input-controls {
+            display: flex;
+            margin-top: 10px;
+            align-items: center;
+        }
+        #input-controls button {
+            background-color: var(--button-bg);
+            color: var(--button-color);
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            cursor: pointer;
+            padding: 5px;
+            margin-right: 5px;
+        }
+        #send-button {
+            background-color: transparent;
+            border: none;
+            font-size: 18px;
+        }
+        .dark {
+            --bg-color: #333;
+            --container-bg: #444;
+            --message-bg: #555;
+            --text-color: #fff;
+            --border-color: #666;
+        }
+    </style>
+</head>
+<body class="light">
+    <section id="login-screen" class="login-screen">
+        <div class="login-card">
+            <h1>Chat Login</h1>
+            <input id="login-username" type="text" placeholder="Username" autocomplete="username">
+            <input id="login-password" type="password" placeholder="Password" autocomplete="current-password">
+            <button id="login-button" class="login-button">Login</button>
+            <button id="create-account-button" class="login-secondary-button">Create Account</button>
+            <p id="login-message" class="login-message" aria-live="polite"></p>
+        </div>
+    </section>
+
+    <div id="chat-app" class="hidden">
+    <header>
+        <h1>Chat Application</h1>
+        <div class="header-actions">
+            <select id="theme-selector">
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+                <option value="custom">Custom</option>
+            </select>
+            <button id="logout-button" class="logout-button">Logout</button>
+        </div>
+    </header>
+    <div id="chat-container"></div>
+    <div id="toolbar">
+        <button id="bold-btn">B</button>
+        <button id="italic-btn">I</button>
+        <button id="strikethrough-btn">S</button>
+        <select id="font-family">
+            <option value="Arial">Arial</option>
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Courier New">Courier New</option>
+            <option value="Georgia">Georgia</option>
+        </select>
+        <select id="font-size">
+            <option value="12px">12px</option>
+            <option value="14px">14px</option>
+            <option value="16px">16px</option>
+            <option value="18px">18px</option>
+            <option value="20px">20px</option>
+        </select>
+    </div>
+    <div id="message-input">
+        <div id="message-editor" contenteditable="true" placeholder="Type your message..."></div>
+        <div id="input-controls">
+            <button id="attach-file">📎 File</button>
+            <button id="attach-image">🖼️ Image</button>
+            <button id="attach-video">🎥 Video</button>
+            <button id="attach-voice">🎤 Voice</button>
+            <input type="file" id="file-input" style="display: none;" multiple>
+            <button id="send-button">➤</button>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        const chatContainer = document.getElementById('chat-container');
+        const messageEditor = document.getElementById('message-editor');
+        const sendButton = document.getElementById('send-button');
+        const themeSelector = document.getElementById('theme-selector');
+        const logoutButton = document.getElementById('logout-button');
+        const loginScreen = document.getElementById('login-screen');
+        const chatApp = document.getElementById('chat-app');
+        const loginUsername = document.getElementById('login-username');
+        const loginPassword = document.getElementById('login-password');
+        const loginButton = document.getElementById('login-button');
+        const createAccountButton = document.getElementById('create-account-button');
+        const loginMessage = document.getElementById('login-message');
+        const fileInput = document.getElementById('file-input');
+        const attachFileBtn = document.getElementById('attach-file');
+        const attachImageBtn = document.getElementById('attach-image');
+        const attachVideoBtn = document.getElementById('attach-video');
+        const attachVoiceBtn = document.getElementById('attach-voice');
+        const boldBtn = document.getElementById('bold-btn');
+        const italicBtn = document.getElementById('italic-btn');
+        const strikethroughBtn = document.getElementById('strikethrough-btn');
+        const fontFamilySelect = document.getElementById('font-family');
+        const fontSizeSelect = document.getElementById('font-size');
+
+        const storageKeys = {
+            messages: 'chatMessages',
+            accounts: 'chatAccounts',
+            currentUser: 'chatCurrentUser'
+        };
+
+        let messages = JSON.parse(localStorage.getItem(storageKeys.messages)) || [];
+        let accounts = JSON.parse(localStorage.getItem(storageKeys.accounts)) || {};
+        let currentUser = localStorage.getItem(storageKeys.currentUser);
+        let currentAttachments = [];
+        let mediaRecorder;
+        let audioChunks = [];
+
+        function normalizeUsername(username) {
+            return username.trim().toLowerCase();
+        }
+
+        function saveAccounts() {
+            localStorage.setItem(storageKeys.accounts, JSON.stringify(accounts));
+        }
+
+        function showLoginMessage(message, isError = false) {
+            loginMessage.textContent = message;
+            loginMessage.classList.toggle('error', isError);
+        }
+
+        function showChat() {
+            loginScreen.classList.add('hidden');
+            chatApp.classList.remove('hidden');
+        }
+
+        function showLogin() {
+            chatApp.classList.add('hidden');
+            loginScreen.classList.remove('hidden');
+        }
+
+        function checkCurrentUser() {
+            if (currentUser && accounts[currentUser]) {
+                showChat();
+            } else {
+                currentUser = null;
+                localStorage.removeItem(storageKeys.currentUser);
+                showLogin();
+            }
+        }
+
+        function login() {
+            const username = loginUsername.value.trim();
+            const password = loginPassword.value;
+            const key = normalizeUsername(username);
+
+            if (!username || !password) {
+                showLoginMessage('Enter a username and password.', true);
+                return;
+            }
+
+            const account = accounts[key];
+            if (!account || account.password !== password) {
+                showLoginMessage('Invalid username or password.', true);
+                return;
+            }
+
+            currentUser = key;
+            localStorage.setItem(storageKeys.currentUser, currentUser);
+            showLoginMessage('');
+            showChat();
+        }
+
+        function createAccount() {
+            const username = loginUsername.value.trim();
+            const password = loginPassword.value;
+            const key = normalizeUsername(username);
+
+            if (!username || !password) {
+                showLoginMessage('Enter a username and password to create an account.', true);
+                return;
+            }
+
+            if (accounts[key]) {
+                showLoginMessage('Username already exists. Login with that account.', true);
+                return;
+            }
+
+            accounts[key] = { username, password };
+            saveAccounts();
+            currentUser = key;
+            localStorage.setItem(storageKeys.currentUser, currentUser);
+            showLoginMessage('');
+            showChat();
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem(storageKeys.currentUser);
+            loginUsername.value = '';
+            loginPassword.value = '';
+            showLoginMessage('');
+            showLogin();
+        }
+
+        // Theme management
+        function applyTheme(theme) {
+            document.body.className = theme;
+            localStorage.setItem('theme', theme);
+            if (theme === 'custom') {
+                // Load custom colors from localStorage
+                const customVars = JSON.parse(localStorage.getItem('customTheme')) || {};
+                Object.keys(customVars).forEach(key => {
+                    document.documentElement.style.setProperty(key, customVars[key]);
+                });
+            }
+        }
+
+        themeSelector.addEventListener('change', (e) => {
+            applyTheme(e.target.value);
+        });
+
+        // Load theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        themeSelector.value = savedTheme;
+        applyTheme(savedTheme);
+        checkCurrentUser();
+
+        loginButton.addEventListener('click', login);
+        createAccountButton.addEventListener('click', createAccount);
+        logoutButton.addEventListener('click', logout);
+
+        [loginUsername, loginPassword].forEach(input => {
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Enter') login();
+            });
+        });
+
+        // Text styling
+        boldBtn.addEventListener('click', () => {
+            document.execCommand('bold');
+        });
+
+        italicBtn.addEventListener('click', () => {
+            document.execCommand('italic');
+        });
+
+        strikethroughBtn.addEventListener('click', () => {
+            document.execCommand('strikethrough');
+        });
+
+        fontFamilySelect.addEventListener('change', (e) => {
+            document.execCommand('fontName', false, e.target.value);
+        });
+
+        fontSizeSelect.addEventListener('change', (e) => {
+            document.execCommand('fontSize', false, e.target.value.replace('px', ''));
+        });
+
+        // Attachments
+        attachFileBtn.addEventListener('click', () => {
+            fileInput.accept = '*/*';
+            fileInput.click();
+        });
+
+        attachImageBtn.addEventListener('click', () => {
+            fileInput.accept = 'image/*';
+            fileInput.click();
+        });
+
+        attachVideoBtn.addEventListener('click', () => {
+            fileInput.accept = 'video/*';
+            fileInput.click();
+        });
+
+        attachVoiceBtn.addEventListener('click', async () => {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                attachVoiceBtn.textContent = '🎤 Voice';
+            } else {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+                mediaRecorder.onstop = () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    currentAttachments.push({ type: 'voice', data: audioBlob, url: URL.createObjectURL(audioBlob) });
+                    stream.getTracks().forEach(track => track.stop());
+                };
+                mediaRecorder.start();
+                attachVoiceBtn.textContent = '⏹️ Stop';
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            Array.from(e.target.files).forEach(file => {
+                const type = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : 'file';
+                currentAttachments.push({ type, data: file, url: URL.createObjectURL(file), name: file.name });
+            });
+        });
+
+        // Display messages
+        function displayMessages() {
+            chatContainer.innerHTML = '';
+            messages.forEach((msg, index) => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message';
+                const senderDiv = document.createElement('div');
+                senderDiv.className = 'message-sender';
+                senderDiv.textContent = msg.username || 'Unknown User';
+                messageDiv.appendChild(senderDiv);
+
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'message-content';
+                contentDiv.innerHTML = msg.text;
+                messageDiv.appendChild(contentDiv);
+
+                if (msg.attachments && msg.attachments.length > 0) {
+                    msg.attachments.forEach(att => {
+                        const attDiv = document.createElement('div');
+                        attDiv.className = 'attachment';
+                        if (att.type === 'image') {
+                            const img = document.createElement('img');
+                            img.src = att.url;
+                            attDiv.appendChild(img);
+                        } else if (att.type === 'video') {
+                            const video = document.createElement('video');
+                            video.src = att.url;
+                            video.controls = true;
+                            attDiv.appendChild(video);
+                        } else if (att.type === 'voice') {
+                            const audio = document.createElement('audio');
+                            audio.src = att.url;
+                            audio.controls = true;
+                            attDiv.appendChild(audio);
+                        } else {
+                            const link = document.createElement('a');
+                            link.href = att.url;
+                            link.download = att.name;
+                            link.textContent = att.name;
+                            attDiv.appendChild(link);
+                        }
+                        messageDiv.appendChild(attDiv);
+                    });
+                }
+
+                const actionsDiv = document.createElement('div');
+                actionsDiv.className = 'message-actions';
+                const editBtn = document.createElement('button');
+                editBtn.innerHTML = '✏️';
+                editBtn.className = 'edit-btn';
+                editBtn.title = 'Edit';
+                const deleteBtn = document.createElement('button');
+                deleteBtn.innerHTML = '🗑️';
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.title = 'Delete';
+
+                deleteBtn.addEventListener('click', () => {
+                    messages.splice(index, 1);
+                    localStorage.setItem(storageKeys.messages, JSON.stringify(messages));
+                    displayMessages();
+                });
+
+                editBtn.addEventListener('click', () => {
+                    if (contentDiv.contentEditable === 'true') {
+                        msg.text = contentDiv.innerHTML;
+                        localStorage.setItem(storageKeys.messages, JSON.stringify(messages));
+                        contentDiv.contentEditable = 'false';
+                        editBtn.innerHTML = '✏️';
+                    } else {
+                        contentDiv.contentEditable = 'true';
+                        contentDiv.focus();
+                        editBtn.innerHTML = '💾';
+                    }
+                });
+
+                actionsDiv.appendChild(editBtn);
+                actionsDiv.appendChild(deleteBtn);
+                messageDiv.appendChild(actionsDiv);
+                chatContainer.appendChild(messageDiv);
+            });
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Send message
+        function sendMessage() {
+            const text = messageEditor.innerHTML.trim();
+            if (text || currentAttachments.length > 0) {
+                const msg = {
+                    text,
+                    username: accounts[currentUser]?.username || currentUser || 'Unknown User',
+                    attachments: [...currentAttachments]
+                };
+                messages.push(msg);
+                localStorage.setItem(storageKeys.messages, JSON.stringify(messages));
+                messageEditor.innerHTML = '';
+                currentAttachments = [];
+                displayMessages();
+            }
+        }
+
+        sendButton.addEventListener('click', sendMessage);
+        messageEditor.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Initial display
+        displayMessages();
+    </script>
+</body>
+</html>
